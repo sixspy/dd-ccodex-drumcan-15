@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS folio_stub (
 
 CREATE TABLE IF NOT EXISTS scrap_bin (
     id INTEGER PRIMARY KEY,
+    source TEXT NOT NULL DEFAULT 'scrap',
     channel TEXT NOT NULL,
     arbitration_id INTEGER NOT NULL,
     extended INTEGER NOT NULL,
@@ -142,13 +143,26 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {str(row["name"]) for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """旧库补列。来源在场内定死，读的一侧不再靠猜。"""
+    if "source" not in _columns(conn, "scrap_bin"):
+        conn.execute("ALTER TABLE scrap_bin ADD COLUMN source TEXT NOT NULL DEFAULT 'scrap'")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_scrap_source ON scrap_bin(source)")
 
 
 def init_db() -> None:
     conn = connect()
     try:
         conn.executescript(SCHEMA)
+        migrate(conn)
     finally:
         conn.close()
 

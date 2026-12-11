@@ -121,7 +121,11 @@ def commit_folio(conn, report: dict, operator_name: str) -> int:
 
 
 def quarantine(conn, folio_id: int, operator_name: str) -> None:
-    """册脊缺失时撤回册页，避免半写留在正式册。"""
+    """册脊缺失时撤回册页，避免半写留在正式册。
+
+    撤回的页登记为隔离待拆（source='isolated'），不是废帧：它是正式页的半写，
+    不能被清匣顺手删掉，也不能标成已清废帧。册页与册脊一起撤走，正式侧不留半页。
+    """
     row = conn.execute("SELECT * FROM log_folio WHERE id = ?", (folio_id,)).fetchone()
     conn.execute("BEGIN")
     try:
@@ -129,10 +133,10 @@ def quarantine(conn, folio_id: int, operator_name: str) -> None:
             conn.execute(
                 """
                 INSERT INTO scrap_bin (
-                    channel, arbitration_id, extended, dlc, payload_hex, sequence,
+                    source, channel, arbitration_id, extended, dlc, payload_hex, sequence,
                     reasons, summary, received_ms, wall_text, operator_name,
                     nom_bits, dat_bits, nominal_bitrate, data_bitrate
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES ('isolated', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     row["channel"],

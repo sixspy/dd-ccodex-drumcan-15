@@ -65,3 +65,19 @@ th, td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; }
 .err { color: var(--danger); } .ok { color: var(--ok); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 pre.dump { white-space: pre-wrap; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+.scrap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.clear-lamp {
+  font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 2px; color: var(--muted); max-width: 62%;
+}
+.clear-lamp.lit { color: #0f2016; background: var(--ok); border-color: var(--ok); }
+.clear-lamp.dark { color: var(--danger); border-color: var(--danger); background: #221310; }
+.baseline { font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+.scrap-tabs { margin: 10px 0 6px; }
+.scrap-tabs button {
+  background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 6px 10px;
+  font-size: 12px; cursor: pointer;
+}
+.scrap-tabs button.on { color: var(--text); border-color: var(--steel); }
+tr.cross-row td:first-child { box-shadow: inset 3px 0 0 var(--danger); }

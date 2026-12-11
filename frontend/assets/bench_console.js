@@ -23,6 +23,11 @@ createApp({
     const channels = ref([]);
     const folio = ref([]);
     const scrap = ref([]);
+    const scrapState = ref(null);
+    const mixedRows = ref([]);
+    const isolatedRows = ref([]);
+    const scrapNotice = ref("");
+    const scrapPane = ref("scrap");
     const board = ref({ channels: [] });
     const preview = ref(null);
     const form = ref({
@@ -69,9 +74,32 @@ createApp({
       folio.value = (book.data && book.data.rows) || [];
       const sc = await drumFetch("/api/scrap", {}, token.value);
       scrap.value = (sc.data && sc.data.rows) || [];
+      const scState = await drumFetch("/api/scrap/state", {}, token.value);
+      scrapState.value = scState.status === 200 ? scState.data : null;
+      const mixed = await drumFetch("/api/scrap/mixed", {}, token.value);
+      mixedRows.value = (mixed.data && mixed.data.rows) || [];
+      const isolated = await drumFetch("/api/scrap/isolated", {}, token.value);
+      isolatedRows.value = (isolated.data && isolated.data.rows) || [];
       const ld = await drumFetch("/api/loadboard?window_ms=1000", {}, token.value);
       board.value = ld.data || { channels: [] };
     }
+
+    async function scrapAction(path) {
+      const result = await drumFetch(path, { method: "POST" }, token.value);
+      const data = result.data || {};
+      if (!data.message) data.message = result.status !== 200 ? "操作被拒绝" : "";
+      scrapNotice.value = data.message || "";
+      if (data.indicator) scrapState.value = Object.assign({}, scrapState.value || {}, { indicator: data.indicator });
+      await refresh();
+    }
+
+    const lampLit = computed(() => !!(scrapState.value && scrapState.value.indicator && scrapState.value.indicator.lit));
+    const lampText = computed(() => {
+      const ind = scrapState.value && scrapState.value.indicator;
+      if (!ind) return "未取到";
+      return ind.lamp + " · " + ind.reason;
+    });
+    const baseline = computed(() => (scrapState.value && scrapState.value.baseline) || { scrap_count: 0, cross_count: 0, isolated_count: 0, folio_count: 0 });
 
     async function doLogin() {
       err.value = "";
@@ -156,8 +184,9 @@ createApp({
     onMounted(refresh);
 
     return {
-      token, display, username, password, err, busy, channels, folio, scrap, board,
-      preview, form, util, bytes, doLogin, logout, doPreview, doFeed,
+      token, display, username, password, err, busy, channels, folio, scrap, scrapState,
+      mixedRows, isolatedRows, scrapNotice, scrapPane, board, preview, form, util, bytes,
+      lampLit, lampText, baseline, scrapAction, doLogin, logout, doPreview, doFeed,
     };
   },
   template: `
@@ -241,14 +270,55 @@ createApp({
         </table>
       </div>
       <div class="card">
-        <h2>废帧匣</h2>
-        <table>
+        <div class="scrap-head">
+          <h2>废帧匣</h2>
+          <span class="clear-lamp" :class="{ lit: lampLit, dark: !lampLit }">{{ lampText }}</span>
+        </div>
+        <p class="mono baseline">
+          匣内废帧 {{ baseline.scrap_count }}　串页 {{ baseline.cross_count }}　隔离 {{ baseline.isolated_count }}　正式册 {{ baseline.folio_count }}
+        </p>
+        <div class="row">
+          <button class="act" :disabled="busy" @click="scrapAction('/api/scrap/probe')">台架混读 DC-SCRAP-15</button>
+          <button class="act" :disabled="busy" @click="scrapAction('/api/scrap/clear')">一键清匣</button>
+          <button class="act" :disabled="busy" @click="scrapAction('/api/scrap/isolate')">转隔离待拆</button>
+          <button class="act" :disabled="busy" @click="scrapAction('/api/scrap/resolve')">拆清</button>
+        </div>
+        <p v-if="scrapNotice" class="err">{{ scrapNotice }}</p>
+        <div class="row scrap-tabs">
+          <button :class="{ on: scrapPane === 'scrap' }" @click="scrapPane = 'scrap'">废帧 {{ baseline.scrap_count }}</button>
+          <button :class="{ on: scrapPane === 'cross' }" @click="scrapPane = 'cross'">串页 {{ baseline.cross_count }}</button>
+          <button :class="{ on: scrapPane === 'isolated' }" @click="scrapPane = 'isolated'">隔离待拆 {{ baseline.isolated_count }}</button>
+        </div>
+        <table v-if="scrapPane === 'scrap'">
           <tr><th>ID</th><th>摘要</th><th>时间</th></tr>
           <tr v-for="r in scrap" :key="r.id">
             <td>{{ r.id }}</td>
             <td>{{ r.summary }}</td>
             <td>{{ r.wall_text }}</td>
           </tr>
+          <tr v-if="!scrap.length"><td colspan="3">匣中没有废帧。</td></tr>
+        </table>
+        <table v-else-if="scrapPane === 'cross'">
+          <tr><th>ID</th><th>指向册页</th><th>通道</th><th>序号</th><th>摘要</th></tr>
+          <tr v-for="r in mixedRows" :key="r.id" class="cross-row">
+            <td>{{ r.id }}</td>
+            <td class="mono">{{ r.folio_id === null ? '—' : r.folio_id }}</td>
+            <td>{{ r.channel }}</td>
+            <td class="mono">{{ r.sequence }}</td>
+            <td>{{ r.summary }}</td>
+          </tr>
+          <tr v-if="!mixedRows.length"><td colspan="5">没有串页记录。</td></tr>
+        </table>
+        <table v-else>
+          <tr><th>ID</th><th>指向册页</th><th>通道</th><th>序号</th><th>摘要</th></tr>
+          <tr v-for="r in isolatedRows" :key="r.id" class="cross-row">
+            <td>{{ r.id }}</td>
+            <td class="mono">{{ r.folio_id === null ? '—' : r.folio_id }}</td>
+            <td>{{ r.channel }}</td>
+            <td class="mono">{{ r.sequence }}</td>
+            <td>{{ r.summary }}</td>
+          </tr>
+          <tr v-if="!isolatedRows.length"><td colspan="5">没有隔离记录。</td></tr>
         </table>
       </div>
     </div>

@@ -334,6 +334,30 @@ th { color: var(--dim); font-weight: 600; }
 .casket { padding: 16px 18px 24px; }
 .scrap-row td:first-child { box-shadow: inset 3px 0 0 var(--oxide); }
 
+.casket-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.clear-lamp {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 13px;
+  padding: 5px 12px;
+  border: 1px solid var(--graphite-3);
+  border-radius: 2px;
+  color: var(--dim);
+  max-width: 66%;
+}
+.clear-lamp.lit { color: #06210f; background: var(--signal); border-color: var(--signal); }
+.clear-lamp.dark { color: var(--oxide); border-color: var(--oxide); background: #241614; }
+.baseline { font-size: 12px; color: var(--dim); margin: 8px 0 10px; }
+.pane-tabs { display: flex; gap: 8px; margin: 12px 0 8px; }
+.pane-tabs button {
+  background: transparent;
+  color: var(--dim);
+  border: 1px solid var(--graphite-3);
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.pane-tabs button.on { color: var(--ink); border-color: var(--signal); }
+tr.cross-row td:first-child { box-shadow: inset 3px 0 0 var(--oxide); }
+
 .duct {
   margin: 14px 0 22px;
   padding: 12px;

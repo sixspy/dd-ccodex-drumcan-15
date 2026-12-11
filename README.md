@@ -7,6 +7,20 @@
 
 骨架：一帧要么整笔写入正式册并留下册脊，要么整笔落入废帧匣。后续若要改写入方式，只能在整笔册脊同事务与影子册页升正之间择一，不能混用。
 
+## 匣册分家与清零灯
+
+废帧匣的记录来源在落库时定死（`scrap_bin.source`）：`scrap` 是废帧，`folio` 是混进来的正式页（串页），`isolated` 是转入隔离待拆的记录。列表、基线、清零灯和切口旁观都读同一份来源计数，页面不各算一套。
+
+本次口径锁定为甲，不再改口：
+
+- 匣册一混读，清零指示灯立即熄灭；不把混读算作清零成功。
+- 正式录包册与废帧匣分列可读。正式册只碰 `log_folio`，匣子列表只出 `source='scrap'`，串页和隔离各走 `/api/scrap/mixed`、`/api/scrap/isolated`。
+- 正式侧零增混入：投影、隔离、拆清都不改正式册页数；拆清时原册页还在就只删投影。
+- 一键清匣只受理纯废帧；匣里有任何非废帧就整笔拒绝，既不清废帧，也不碰正式页。
+- 乙路径的隔离待拆是旁路：串页转隔离后清零灯保持熄灭，拆清前不判清零成功；拆清后才按匣内实况重新点灯。
+
+接口：`GET /api/scrap`（真废帧）、`GET /api/scrap/state`（灯与三面基线）、`GET /api/scrap/mixed`、`GET /api/scrap/isolated`、`POST /api/scrap/probe`（复现台架样本 DC-SCRAP-15）、`POST /api/scrap/clear`、`POST /api/scrap/isolate`、`POST /api/scrap/resolve`。
+
 ## 一键起
 
 ```bash
